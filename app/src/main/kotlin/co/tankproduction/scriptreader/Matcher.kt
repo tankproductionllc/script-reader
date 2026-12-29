@@ -47,7 +47,8 @@ class Matcher(script: String) {
         heard = said
 
         val from = maxOf(0, said.size - 6)
-        val hit = findHit(said, from)
+        var hit = findHit(said, from)
+        if (hit < 0) hit = rescue(said)
         if (hit < 0) return false
         pos = hit + 1
         skipSymbols()
@@ -73,11 +74,46 @@ class Matcher(script: String) {
         return -1
     }
 
+    /**
+     * The reader is somewhere past the 14 words. Four spoken words that match four script words in
+     * a row are enough to find them again, at the nearest such place ahead. None of the four may
+     * have moved the pointer already, or one misheard word in a repeated phrase could cause a jump.
+     */
+    private fun rescue(said: List<String>): Int {
+        for (a in said.size - 1 downTo maxOf(said.size - 3, used + RUN)) {
+            for (start in pos until words.size) {
+                val end = runEnd(start, said, a - RUN + 1)
+                if (end >= 0) {
+                    used = a
+                    return end
+                }
+            }
+        }
+        return -1
+    }
+
+    /** Index of the last of [RUN] script words from [start] that match [said] from [first], or -1. */
+    private fun runEnd(start: Int, said: List<String>, first: Int): Int {
+        var matched = 0
+        for (j in start until words.size) {
+            val word = words[j].norm
+            if (word.isEmpty()) {
+                if (matched == 0) return -1
+                continue
+            }
+            if (!same(word, said[first + matched])) return -1
+            if (++matched == RUN) return j
+        }
+        return -1
+    }
+
     private fun skipSymbols() {
         while (pos < words.size && words[pos].norm.isEmpty()) pos++
     }
 
     companion object {
+        /** Words in a row that [rescue] needs. */
+        private const val RUN = 4
         private val TOKEN = Regex("\\S+")
         private val SPACE = Regex("\\s+")
         private val OTHER = Regex("[^a-z0-9]")

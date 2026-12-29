@@ -117,6 +117,57 @@ class MatcherTest {
         assertTrue(n.hear("alpha bravo")) // bravo is word 14
     }
 
+    private val filler = (1..40).joinToString(" ") { "x$it" }
+
+    @Test fun fourWordsInARowRescueALostReader() {
+        val m = Matcher("we begin here $filler take the last video you made")
+        m.say("we begin here")
+        m.say("take the last")
+        assertEquals("three words are not enough", 3, m.pos)
+        m.say("take the last video")
+        assertEquals("you", m.next())
+        m.say("you made")
+        assertTrue(m.finished)
+    }
+
+    @Test fun rescueNeedsTheWordsInARow() {
+        val m = Matcher("we begin here $filler take the very last new video you made")
+        m.say("we begin here")
+        m.say("take the last video")
+        assertEquals(3, m.pos)
+    }
+
+    @Test fun rescueGoesToTheNearestCopyAhead() {
+        val m = Matcher("we begin here $filler open on the action now $filler open on the action again")
+        m.say("we begin here")
+        m.say("open on the action")
+        assertEquals("now", m.next())
+    }
+
+    @Test fun rescueNeverGoesBack() {
+        val m = Matcher("open on the action now $filler the end of it")
+        m.say("open on the action now")
+        m.say("open on the action")
+        assertEquals(5, m.pos)
+    }
+
+    @Test fun misheardWordDoesNotRescueToALaterCopy() {
+        val m = Matcher("we build it fast $filler we build it right")
+        m.say("we build it")
+        m.hear("we build it right")
+        assertEquals(3, m.pos)
+    }
+
+    @Test fun rescueReadsPastPunctuationAndOneWrongLastWord() {
+        val m = Matcher("we begin here $filler No music — no logo, no greeting")
+        m.say("we begin here")
+        m.newUtterance()
+        m.hear("no music no logo nose")
+        assertEquals("no", m.next())
+        m.hear("no music no logo no greeting")
+        assertTrue(m.finished)
+    }
+
     @Test fun shortWordAloneDoesNotJump() {
         val m = Matcher("quick to the point")
         assertFalse(m.hear("the"))

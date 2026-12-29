@@ -5,6 +5,7 @@ Mount the phone beside your lens, tap Start and talk. Stop, and it waits. Skip a
 
 **[Download the APK](https://github.com/tankproductionllc/script-reader/releases/latest/download/script-reader.apk)** (Android 8 or newer)
 
+- Jump far ahead and four matching words in a row bring it to your place
 - Follows your voice (US English), or rolls at a set speed from 1 to 10
 - Drag to any line, text size 18 to 56, mirror mode for teleprompter glass
 - Share text from any app to load it as your script
